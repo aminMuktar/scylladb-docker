@@ -1,0 +1,85 @@
+version: "3"
+
+services:
+
+  scylla-node1:
+    container_name: scylla-node1
+    image: scylladb/scylla:2025.2
+    ports:
+    - "9042:9042"
+    command: --seeds=scylla-node1 --smp 1 --memory 1G --overprovisioned 1 --api-address 0.0.0.0 --reactor-backend=epoll
+    volumes:
+      - "./scylla.yaml:/etc/scylla/scylla.yaml:Z"
+      - "./cassandra-rackdc.properties.dc1:/etc/scylla/cassandra-rackdc.properties:Z"
+      - scylla_data_node1:/var/lib/scylla
+    # environment:
+    #   - SCYLLA_JMX_ADDR=0.0.0.0
+    #   - SCYLLA_JMX_PORT=7199
+    networks:
+      web:
+    healthcheck:
+      test: cqlsh -u cassandra -p cassandra -e "SHOW VERSION" || exit 1
+      interval: 15s
+      retries: 4
+      start_period: 60s
+      timeout: 30s
+
+  scylla-node2:
+    container_name: scylla-node2
+    image: scylladb/scylla:2025.2
+    ports:
+    - "9043:9042"
+    command: --seeds=scylla-node1 --smp 1 --memory 1G --overprovisioned 1 --api-address 0.0.0.0 --reactor-backend=epoll
+    volumes:
+      - "./scylla.yaml:/etc/scylla/scylla.yaml:Z"
+      - "./cassandra-rackdc.properties.dc1:/etc/scylla/cassandra-rackdc.properties:Z"
+      - scylla_data_node2:/var/lib/scylla
+    # environment:
+    #   - SCYLLA_JMX_ADDR=0.0.0.0
+    #   - SCYLLA_JMX_PORT=7199
+    networks:
+      web:
+    healthcheck:
+      test: cqlsh -u cassandra -p cassandra -e "SHOW VERSION" || exit 1
+      interval: 15s
+      retries: 4
+      start_period: 60s
+      timeout: 30s
+    depends_on:
+      scylla-node1:
+        condition: service_healthy
+
+
+  scylla-node3:
+    container_name: scylla-node3
+    image: scylladb/scylla:2025.2
+    ports:
+    - "9044:9042"
+    command: --seeds=scylla-node1 --smp 1 --memory 1G --overprovisioned 1 --api-address 0.0.0.0 --reactor-backend=epoll
+    volumes:
+      - "./scylla.yaml:/etc/scylla/scylla.yaml:Z"
+      - "./cassandra-rackdc.properties.dc1:/etc/scylla/cassandra-rackdc.properties:Z"
+      - scylla_data_node3:/var/lib/scylla
+    # environment:
+    #   - SCYLLA_JMX_ADDR=0.0.0.0
+    #   - SCYLLA_JMX_PORT=7199
+    networks:
+      web:
+    healthcheck:
+      test: cqlsh -u cassandra -p cassandra -e "SHOW VERSION" || exit 1
+      interval: 15s
+      retries: 4
+      start_period: 60s
+      timeout: 30s
+    depends_on:
+      scylla-node2:
+        condition: service_healthy
+        
+  
+
+volumes:
+  scylla_data_node1:
+  scylla_data_node2:
+  scylla_data_node3:  
+networks:
+  web:
